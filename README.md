@@ -1,0 +1,54 @@
+# Skills
+
+My agent skills, in the open `SKILL.md` format that Claude Code, Codex, OpenCode and other agents read.
+
+Skills are grouped by the tool they are for.
+
+### Herdr
+
+These work only inside [Herdr](https://herdr.dev).
+
+| Skill | What it does |
+|---|---|
+| [agent-team](skills/herdr/agent-team) | Lead a team of worker agents (builder, reviewer, ui, tester) in a Herdr tab |
+
+## Install
+
+```sh
+npx skills add hellopramana/skills --skill agent-team
+```
+
+Or, to edit the skills yourself, clone this repo and link a skill into the folder your agent reads:
+
+```sh
+mkdir -p ~/.agents/skills ~/.claude/skills
+ln -s "$PWD/skills/herdr/agent-team" ~/.agents/skills/agent-team   # Codex, OpenCode
+ln -s "$PWD/skills/herdr/agent-team" ~/.claude/skills/agent-team   # Claude Code
+```
+
+## agent-team
+
+Needs [Herdr](https://herdr.dev) (`hc` and `herdr-app`), `jq`, and the agents named in `team.conf`. It does not work in other terminals.
+
+```sh
+skills/herdr/agent-team/scripts/team.sh config   # create your own settings
+```
+
+Choose agents and models in `~/.config/agent-team/team.conf`. Then ask your agent to "set up my workers".
+
+| Agent | As worker | As lead |
+|---|---|---|
+| Claude Code | tested | tested |
+| Command Code | tested | not tested |
+| Codex | starts and takes its brief; reporting back needs your approval | not tested |
+| OpenCode | not tested | not tested |
+
+Tested on macOS only.
+
+## Add a skill
+
+Create `skills/<tool>/<name>/SKILL.md` with `name` and `description` in its frontmatter, then add it to the list above.
+
+## Licence
+
+[MIT](LICENSE)
