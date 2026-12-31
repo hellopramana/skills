@@ -36,6 +36,10 @@ skills/herdr/agent-team/scripts/team.sh config   # create your own settings
 
 Choose agents and models in `~/.config/agent-team/team.conf`. Then ask your agent to "set up my workers".
 
+Workers keep running when the Herdr window is closed. `team.sh up` shows any that started in the background.
+
+Command Code workers in a git worktree may run a few commands without asking, listed in `~/.config/agent-team/allow.conf`: tests, `git add`, `git commit -m` and reporting to the lead. Everything else still asks. Test commands run the project's code, so remove those lines if you don't trust it.
+
 | Agent | As worker | As lead |
 |---|---|---|
 | Claude Code | tested | tested |

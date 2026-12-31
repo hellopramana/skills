@@ -7,7 +7,7 @@ description: Lead a team of worker agents (builder, reviewer, ui, tester) in a H
 
 You are the **lead**: this terminal assigns work, checks results and reports to the user. Workers do the work in a `workers` tab and report back here.
 
-`scripts/team.sh` (in this skill's folder) owns every window and startup step. Run it with no arguments for usage. `team.sh config` creates the user's own `~/.config/agent-team/team.conf`, which maps each role to its launch command and model. A brief at `~/.config/agent-team/roles/<role>.md` replaces the bundled one or adds a role.
+`scripts/team.sh` (in this skill's folder) owns every window and startup step. Run it with no arguments for usage. `team.sh config` creates the user's own `~/.config/agent-team/team.conf`, which maps each role to its launch command and model. A brief at `~/.config/agent-team/roles/<role>.md` replaces the bundled one or adds a role. `allow.conf` lists the few commands a Command Code worker may run without asking, inside a worktree only.
 
 ## Set up
 
@@ -38,5 +38,7 @@ Setup ends there. Work starts when the user names it.
 
 - Codex, as lead or worker, must run with `--no-daemon`; otherwise its commands run outside this terminal. Its sandbox blocks `hc` by default: a Codex worker's report waits for the user's approval, so read its screen when it finishes or shows `blocked`. A Codex lead needs approval to run `team.sh`.
 - `hc send` wraps text in an `<hc>` tag, so a slash command arrives as chat. Type it with keys: `hc keys <address> / c l e a r`, then `hc keys <address> enter`.
+- With the Herdr window closed, `up` and `restart` run workers in the background. Run `team.sh up` after it reopens to show them.
+- A worker blocked on a command outside `allow.conf` needs the user's decision. Show them the exact command.
 - Workers are children of this terminal and end when it closes.
 - `up` and `restart` move the user's focus to the workers tab for a few seconds, then return it.
