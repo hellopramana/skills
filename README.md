@@ -10,7 +10,7 @@ These work only inside [Herdr](https://herdr.dev).
 
 | Skill | What it does |
 |---|---|
-| [agent-team](skills/herdr/agent-team) | Lead a team of worker agents (builder, reviewer, ui, tester) in a Herdr tab |
+| [agent-team](skills/herdr/agent-team) | Lead a team of up to four worker agents in a Herdr tab, set up by a short wizard |
 
 ### Improve agent
 
@@ -42,13 +42,17 @@ ln -s "$PWD/skills/herdr/agent-team" ~/.claude/skills/agent-team   # Claude Code
 
 ## agent-team
 
-Needs [Herdr](https://herdr.dev) (`hc` and `herdr-app`), `jq`, and the agents named in `team.conf`. It does not work in other terminals.
+Needs [Herdr](https://herdr.dev) (`hc` and `herdr-app`), `jq`, and the agents you choose. It does not work in other terminals.
 
-```sh
-skills/herdr/agent-team/scripts/team.sh config   # create your own settings
-```
+Ask your agent to "set up my workers". The first time, it asks which template, roles, names and models you want, and starts nothing until you agree.
 
-Choose agents and models in `~/.config/agent-team/team.conf`. Then ask your agent to "set up my workers".
+| Template | Workers |
+|---|---|
+| App | builder, reviewer, ui, tester |
+| Website | ui, builder, reviewer |
+| Research | researcher, writer, reviewer |
+
+You can keep one default team and give a project its own. Both are saved in `~/.config/agent-team`. To use a project's team on another computer, ask your agent to export it to the repo, then import it there. Importing shows you the commands and waits for your approval.
 
 Workers keep running when the Herdr window is closed. `team.sh up` shows any that started in the background.
 
