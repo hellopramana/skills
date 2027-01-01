@@ -2,7 +2,7 @@
 
 My agent skills, in the open `SKILL.md` format that Claude Code, Codex, OpenCode and other agents read.
 
-Skills are grouped by the tool they are for.
+Skills are grouped by the tool or purpose they are for.
 
 ### Herdr
 
@@ -12,7 +12,21 @@ These work only inside [Herdr](https://herdr.dev).
 |---|---|
 | [agent-team](skills/herdr/agent-team) | Lead a team of worker agents (builder, reviewer, ui, tester) in a Herdr tab |
 
+### Improve agent
+
+These change how an agent works, in any tool.
+
+They run only when you call them, for example `/quick-review` in Claude Code or `$quick-review` in Codex. OpenCode 2 follows the same setting as Claude Code. OpenCode 1 has no such setting, so it cannot be enforced there: the description only asks the agent to wait. Other agents have not been checked.
+
+| Skill | What it does |
+|---|---|
+| [human-words](skills/improve-agent/human-words) | Rewrite text, or the agent's last answer, in natural human language, straight in the chat |
+| [quick-review](skills/improve-agent/quick-review) | Review a design quickly, in plain words, straight in the chat |
+| [review-to-pages](skills/improve-agent/review-to-pages) | Turn a review, analysis or report into a local HTML page a person understands on first reading |
+
 ## Install
+
+Swap `agent-team` and its folder for any skill in the tables above.
 
 ```sh
 npx skills add hellopramana/skills --skill agent-team
@@ -51,7 +65,7 @@ Tested on macOS only.
 
 ## Add a skill
 
-Create `skills/<tool>/<name>/SKILL.md` with `name` and `description` in its frontmatter, then add it to the list above.
+Create `skills/<category>/<name>/SKILL.md` with `name` and `description` in its frontmatter, then add it to the list above.
 
 ## Licence
 
