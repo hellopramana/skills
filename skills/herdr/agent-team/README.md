@@ -1,10 +1,10 @@
 # agent-team
 
-Run a small team of AI agents, with one agent as the manager.
+This skill gives you a small team of AI agents, with one of them as the manager.
 
-You talk to one agent, the **lead**. It turns your requests into tasks, gives them to up to four **workers**, and tells you the results. The workers write the code, review it, test it or do research, each in its own pane, so you can watch them.
+You only talk to the manager, called the **lead**. Tell it what you need, and it splits the work into tasks, hands them to up to four **workers** and comes back to you with the results. The workers do the actual work: writing code, reviewing, testing or research. Each one has its own pane, so you can watch what it's doing.
 
-It works inside [Herdr](https://herdr.dev), a terminal app for running several agents side by side.
+It all runs inside [Herdr](https://herdr.dev), a terminal app for running several agents side by side.
 
 - [Before you start](#before-you-start)
 - [Install](#install)
@@ -21,13 +21,13 @@ It works inside [Herdr](https://herdr.dev), a terminal app for running several a
 
 ## Before you start
 
-You need:
+You'll need:
 
 - Herdr, with its `hc` and `herdr-app` commands. Other terminals don't work.
 - `jq`
 - At least one agent: Claude Code, Command Code, Codex or OpenCode. See [what has been tested](#what-has-been-tested).
 
-Every worker uses your own plan or credits. Four workers use them up faster than one agent does.
+Keep in mind that every worker uses your own plan or credits, so four workers go through them faster than one agent.
 
 ## Install
 
@@ -35,7 +35,7 @@ Every worker uses your own plan or credits. Four workers use them up faster than
 npx skills add hellopramana/skills --skill agent-team
 ```
 
-To edit the skill yourself, clone the repo and link it instead:
+If you want to change the skill yourself, clone the repo and link it instead:
 
 ```sh
 git clone https://github.com/hellopramana/skills.git && cd skills
@@ -49,13 +49,13 @@ ln -s "$PWD/skills/herdr/agent-team" ~/.agents/skills/agent-team   # Codex, Open
 1. Open your agent in a Herdr terminal, in your project folder.
 2. Say **"set up my workers"**.
 3. Answer a few questions. Nothing starts until you say yes.
-4. Ask for something, for example: "Fix the login error when the email has a capital letter."
+4. Ask for what you need, for example: "Fix the login error when the email has a capital letter."
 
-You talk to the agent in plain language. You don't need to run any scripts yourself.
+That's it. You just talk to the lead normally, and it runs the scripts for you.
 
 ## Set up your team
 
-What the lead asks depends on what you have set up before:
+How much the lead asks depends on what you've already set up:
 
 | Situation | What happens |
 |---|---|
@@ -63,7 +63,7 @@ What the lead asks depends on what you have set up before:
 | A new project, and you have a default team | One question: use your default team, or customize it for this project? |
 | A project you already set up | No setup questions; the team starts |
 
-There are three templates to start from. The lead suggests one based on your project, and you can change anything in it.
+You don't have to start from nothing. There are three templates, and the lead suggests the one that seems to fit your project. You can change anything in it.
 
 | Template | Good for | Workers |
 |---|---|---|
@@ -71,7 +71,7 @@ There are three templates to start from. The lead suggests one based on your pro
 | Website | Marketing sites and Shopify themes | ui, builder, reviewer |
 | Research | Design analysis, research and writing | researcher, writer, reviewer |
 
-What each worker does:
+Here's what each worker does:
 
 | Role | Job |
 |---|---|
@@ -82,21 +82,21 @@ What each worker does:
 | researcher | Finds facts and says where each one came from; never edits a source |
 | writer | Turns findings into a clear document |
 
-You can name workers, such as "Maya" for the builder, or add a second builder. You can also invent a role: tell the lead what it should do. A team has one to four workers.
+Give your workers names if you like, such as "Maya" for the builder. You can also add a second builder, or make up a role of your own by telling the lead what it should do. A team can have one to four workers.
 
 ## Work with the team
 
-Say what you want, and the lead decides who does it. A coding task usually goes like this:
+Say what you want, and the lead works out who should do it. A coding task usually goes like this:
 
 1. The lead asks a worker for any facts it needs.
 2. A worker builds it in a separate branch and folder (a git worktree), so your main branch isn't touched.
 3. The tester tests it and the reviewer reviews it.
 4. The lead tells you what changed, who checked what, and what nobody checked.
-5. Pushing, opening a pull request and merging wait for your approval.
+5. You decide what happens next. Nothing is pushed, merged or opened as a pull request until you approve it.
 
-**The lead only manages.** In Claude Code, a guard stops the lead from editing the project or running its own commands while the team is running. To allow it for one task, say **"do this one yourself"**. The guard comes back afterwards, or after 30 minutes at the latest. It keeps the lead from drifting into the work, but it isn't a security lock. Other agents have only the written rule.
+**The lead only manages.** It's easy for a lead to start doing the work itself, so in Claude Code a guard stops it from editing the project or running its own commands while the team is running. If you do want the lead to handle something, say **"do this one yourself"**. The guard comes back when that's done, or after 30 minutes at the latest. It's there to keep the lead on track, but it isn't a security lock. Other agents don't have the guard, only the written rule.
 
-Things you can say:
+Some things you can say:
 
 - "What is everyone working on?"
 - "Use a stronger model for the builder."
@@ -105,7 +105,7 @@ Things you can say:
 
 ## Stop or hand over
 
-Say "close the team". The lead first lists unfinished work, such as busy workers, uncommitted files and commits that aren't pushed. Then you choose:
+When you're done, say "close the team". Before anything closes, the lead tells you what's unfinished, such as busy workers, uncommitted files and commits that aren't pushed. Then you choose:
 
 | Choice | What happens |
 |---|---|
@@ -113,7 +113,7 @@ Say "close the team". The lead first lists unfinished work, such as busy workers
 | **Hand over** | The lead also saves a summary. Open a new session, say "set up my workers", and the new lead continues from it |
 | **Remove** | Workers close and this project's team settings are deleted, after you see the list and agree |
 
-None of these deletes code, branches or your default team. The workers' conversations are lost in all three.
+Your code, branches and default team are safe whichever you pick. What you do lose, in all three, is the workers' conversations.
 
 ## Use the same team on another computer
 
@@ -121,11 +121,11 @@ None of these deletes code, branches or your default team. The workers' conversa
 2. Commit and push it. Anyone who can read the repo can read this folder.
 3. On the other computer, pull the project and say "import the team from the repo".
 
-Importing shows you every command and role description, and saves nothing until you approve. Read them first, especially in a repo that isn't yours, because those commands will run on your computer.
+Before it saves anything, the lead shows you every command and role description and waits for your approval. Do read them, especially if the repo isn't yours, because those commands will run on your computer.
 
 ## Settings
 
-Everything is saved on your computer in `~/.config/agent-team`:
+Your settings are saved on your computer, in `~/.config/agent-team`:
 
 | Path | What it holds |
 |---|---|
@@ -134,18 +134,18 @@ Everything is saved on your computer in `~/.config/agent-team`:
 | `roles/<role>.md` | Your own role descriptions; one with the same name replaces the built-in one |
 | `allow.conf` | Commands a Command Code worker may run without asking |
 
-The lead writes the team files for you. Each line is one worker:
+The lead writes the team files for you, but they're easy to read. Each line is one worker:
 
 ```
 role [name] | command that starts it
 builder Maya | claude --model claude-sonnet-5-6 --effort medium
 ```
 
-`allow.conf` applies only to Command Code workers inside a git worktree. By default it allows test commands, `git add`, `git commit -m` and reporting to the lead; everything else asks you first. Test commands run the project's code, so remove those lines for a project you don't trust. Run `team.sh config` to create your own copy.
+`allow.conf` is only for Command Code workers inside a git worktree. To start with, they can run test commands, `git add` and `git commit -m`, and report to the lead. They ask you before anything else. Test commands run the project's own code, so take those lines out if you don't trust the project. To get your own copy of the file, run `team.sh config`.
 
 ## Commands
 
-The lead runs these for you. They are listed here in case you want to look inside or fix something. The script is `scripts/team.sh`.
+You don't need these day to day, because the lead runs them for you. They're here in case you want to look inside or fix something. They all belong to one script, `scripts/team.sh`.
 
 | Command | What it does |
 |---|---|
@@ -163,7 +163,7 @@ The lead runs these for you. They are listed here in case you want to look insid
 | `solo`, `solo off` | Turn the guard off, or on again |
 | `config` | Create your own settings files |
 
-Run `team.sh` with no arguments for every option.
+To see every option, run `team.sh` on its own.
 
 ## Update
 
@@ -171,25 +171,25 @@ Run `team.sh` with no arguments for every option.
 npx skills update agent-team -g   # leave out -g if you installed it in one project
 ```
 
-If you cloned the repo, run `git pull` in it instead.
+If you cloned the repo, run `git pull` inside it instead.
 
-A lead that is already running keeps its old instructions. In its session, type `/agent-team Load the updated skill. Keep my current workers running.`
+A lead that's already running won't notice the update. In its session, type `/agent-team Load the updated skill. Keep my current workers running.`
 
 ## Problems and fixes
 
-**A worker is marked `NEEDS YOU`.** It is waiting at a question, often "Do you trust this folder?". Open its pane and answer it, then tell the lead.
+**A worker is marked `NEEDS YOU`.** The worker is stuck at a question only you should answer, often whether you trust the folder. Open its pane, answer it, then tell the lead.
 
 **"Not inside a Herdr terminal".** Start your agent inside Herdr and try again.
 
-**The workers are gone.** They close when the lead's terminal closes. Say "set up my workers" to start the team again. Files and commits are still there.
+**The workers are gone.** Workers close when the lead's terminal closes. Your files and commits are still there. Say "set up my workers" to start the team again.
 
-**The Herdr window was closed.** The workers keep running in the background. Open it again and ask the lead to show them.
+**The Herdr window was closed.** Don't worry, the workers keep running in the background. Open the window again and ask the lead to show them.
 
-**The guard isn't working.** It starts when the skill is used, and stops after `/clear` or `/resume`. Use the skill again, then look for it with `/hooks`.
+**The guard isn't working.** The guard starts when the lead uses the skill, and stops after `/clear` or `/resume`. Use the skill again, then type `/hooks` to check that it's back.
 
-**The project folder was moved or renamed.** The project counts as new. If the folder name is the same, the lead will see the old settings and can reuse them.
+**The project folder was moved or renamed.** The skill now sees it as a new project. If the folder still has the same name, the lead can find the old settings and reuse them.
 
-**"Another lead has a team here".** A different session already has workers on this project. Use that one, or close its team first.
+**"Another lead has a team here".** Another session already has workers on this project. Carry on in that one, or close its team first.
 
 ## What has been tested
 
@@ -200,9 +200,9 @@ A lead that is already running keeps its old instructions. In its session, type 
 | Codex | Starts and takes its role, but needs your approval to report back | Not tested |
 | OpenCode | Not tested | Not tested |
 
-Tested on macOS only. The first-time wizard, the researcher and writer roles, and moving a team between two real computers have not been tried in everyday use yet.
+I've only tested this on macOS. Three things haven't been tried in everyday use yet: the first-time wizard, the researcher and writer roles, and moving a team between two real computers.
 
-Codex must be started with `--no-daemon`, or its commands run outside Herdr.
+If you use Codex, start it with `--no-daemon`. Otherwise its commands run outside Herdr.
 
 ## Files in this skill
 
