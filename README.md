@@ -54,6 +54,8 @@ Ask your agent to "set up my workers". The first time, it asks which template, r
 
 You can keep one default team and give a project its own. Both are saved in `~/.config/agent-team`. To use a project's team on another computer, ask your agent to export it to the repo, then import it there. Importing shows you the commands and waits for your approval.
 
+While a team runs, the lead only manages it. In Claude Code a hook stops the lead from editing the project or running other commands itself; say "do this one yourself" to allow it for one task. Other agents only follow the written rule.
+
 To stop, ask your agent to pause the team (same team next time), hand it over to a new session, or remove its setup from a project. It first tells you about unfinished work, and never deletes code or branches.
 
 Workers keep running when the Herdr window is closed. `team.sh up` shows any that started in the background.

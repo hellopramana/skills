@@ -26,6 +26,7 @@ team.sh up [role...] [--cwd dir]                      start missing roles and sh
 team.sh restart <role> [--cwd dir] [-- command...]    fresh session in the same position
 team.sh brief <role>                                  send the role brief again
 team.sh status                                        role, name, address, state, folder, command
+team.sh solo [off]                                    the user asked the lead to do the work itself: guard off for 30 minutes
 team.sh config                                        create or show your personal files
 team.sh check [--cwd dir]                             workers still busy, and work not committed or pushed
 team.sh down [role...] [--force]                      pause: close roles, keep the setup (busy ones need --force)
@@ -323,6 +324,40 @@ remove() {
   case $PDIR in "$MINE"/projects/?*) rm -rf "$PDIR" && echo "removed the setup of $ROOT";; *) die "unexpected folder $PDIR";; esac
 }
 
+# --- guard: a Claude Code hook (see SKILL.md) that keeps the lead off the project ---
+solo() {
+  [ -n "$LEAD" ] || die "not inside a Herdr (hc) terminal"
+  if [ "${1:-}" = off ]; then rm -f "$MINE/solo-$LEAD"; echo "guard on"; return; fi
+  mkdir -p "$MINE" && echo $(($(date +%s)+1800)) > "$MINE/solo-$LEAD" || die "cannot write $MINE"
+  echo "guard off for 30 minutes; 'team.sh solo off' ends it sooner"
+}
+# Stops a lead from drifting into the work. It is not a security boundary: anything
+# unclear is let through, and so is everything when this terminal has no team.
+guard() {
+  local in tool f d cwds until
+  [ -n "$LEAD" ] && command -v hc >/dev/null && command -v jq >/dev/null || exit 0
+  in=$(cat); cwds=$(team 2>/dev/null | cut -f4); [ -n "$cwds" ] || exit 0
+  until=$(cat "$MINE/solo-$LEAD" 2>/dev/null); [ "${until:-0}" -gt "$(date +%s)" ] 2>/dev/null && exit 0
+  tool=$(jq -r '.tool_name//empty' <<<"$in")
+  case $tool in
+    Bash|Monitor)
+      f=$(jq -r '.tool_input.command//empty' <<<"$in"); [ -n "$f" ] || exit 0
+      if grep -qE '(^|[^A-Za-z0-9_-])(team\.sh|hc)([^A-Za-z0-9_.-]|$)' <<<"$f" && ! grep -qE '(^|[;&|(] *)hc +(exec|file +(write|edit))' <<<"$f"; then exit 0; fi;;
+    *)
+      f=$(jq -r '.tool_input|.file_path//.notebook_path//empty' <<<"$in"); [ -n "$f" ] || exit 0
+      case $f in /*) ;; *) f=$(jq -r '.cwd//empty' <<<"$in")/$f;; esac
+      d=$(dirname "$f"); while [ ! -d "$d" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
+      d=$(cd "$d" && pwd -P)
+      # Files outside the team's project, such as role briefs, stay open to the lead.
+      while IFS= read -r ROOT; do
+        [ -d "$ROOT" ] || continue; ROOT=$(root_of "$ROOT")
+        case $d/ in "$ROOT"/*) break;; esac; [ "$(root_of "$d")" = "$ROOT" ] && break; ROOT=
+      done <<<"$cwds"
+      [ -n "$ROOT" ] || exit 0;;
+  esac
+  jq -n '{hookSpecificOutput:{hookEventName:"PreToolUse",permissionDecision:"deny",permissionDecisionReason:"agent-team: you lead a running team, so this step belongs to a worker. Assign it with hc send. Only if the user told you to do it yourself, run team.sh solo first."}}'
+}
+
 config() {
   mkdir -p "$MINE/roles" || die "cannot create $MINE"
   [ -f "$MINE/allow.conf" ] || cp "$HERE/allow.conf" "$MINE/allow.conf" || die "cannot write $MINE/allow.conf"
@@ -397,6 +432,8 @@ down() {
 
 case ${1:-} in
   config) config; exit;;
+  solo) solo "${2:-}"; exit;;
+  guard) guard; exit 0;;
   setup|save|export|import|check|handover|remove)
     cmd=$1; shift; WHERE= DIR= FORCE= YES= USE_DEFAULT= DONE=
     while [ $# -gt 0 ]; do case $1 in

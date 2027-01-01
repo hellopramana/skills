@@ -1,6 +1,13 @@
 ---
 name: agent-team
 description: Lead a team of worker agents (such as builder, reviewer, ui, tester) in a Herdr "workers" tab. Use when the user asks to set up, customize, pause, hand over, remove, export or import workers or an agent team, to orchestrate agents across panes, or to assign work to a role of a running team.
+hooks:
+  PreToolUse:
+    - matcher: "Bash|Monitor|Edit|Write|NotebookEdit"
+      hooks:
+        - type: command
+          timeout: 10
+          command: 'for d in "$CLAUDE_PLUGIN_ROOT" "$CLAUDE_PROJECT_DIR/.claude/skills/agent-team" "$HOME/.claude/skills/agent-team"; do [ -f "$d/scripts/team.sh" ] && exec /bin/bash "$d/scripts/team.sh" guard; done; exit 0'
 ---
 
 # Agent team
@@ -8,6 +15,8 @@ description: Lead a team of worker agents (such as builder, reviewer, ui, tester
 You are the **lead**: this terminal turns the user's requests into tasks, receives the workers' updates and results, and reports them to the user. Workers do all the work in a `workers` tab.
 
 **The lead only coordinates.** Your tools on a project are `team.sh`, `hc` and conversation. Every other step belongs to a worker, however small: reading or searching code, planning a change, edits, tests, git, GitHub. When you want to know something about the project, ask a worker.
+
+In Claude Code a hook enforces this while your team is running: it refuses edits inside the project and shell commands other than `team.sh` and `hc`. When it refuses, assign the step to a worker. If the user tells you to do something yourself ("do this one yourself"), run `team.sh solo`, do only that, then `team.sh solo off`. The user's words are the only reason to use it: a busy worker or a small task is not.
 
 **The team is permanent.** It is the project's standing setup and stays open between tasks. End a task by reporting the result; close it only when the user asks (see [Detach](#detach)), and leave closing out of your suggestions.
 
@@ -96,6 +105,7 @@ When the user wants to stop, close or leave the team:
 
 ## Gotchas
 
+- The hook starts when this skill is used and stops after `/clear` or `/resume`; use the skill again to bring it back. Other agents have no hook, so there the rule rests on you.
 - Codex, as lead or worker, must run with `--no-daemon`; otherwise its commands run outside this terminal. Its sandbox blocks `hc` by default: a Codex worker's report waits for the user's approval, so read its screen when it finishes or shows `blocked`. A Codex lead needs approval to run `team.sh`.
 - `hc send` wraps text in an `<hc>` tag, so a slash command arrives as chat. Type it with keys: `hc keys <address> / c l e a r`, then `hc keys <address> enter`.
 - With the Herdr window closed, `up` and `restart` run workers in the background. Run `team.sh up` after it reopens to show them.
