@@ -47,11 +47,15 @@ ln -s "$PWD/skills/herdr/agent-team" ~/.agents/skills/agent-team   # Codex, Open
 ## Quick start
 
 1. Open your agent in a Herdr terminal, in your project folder.
-2. Say **"set up my workers"**.
+2. Start the skill in one of two ways:
+   - say **"set up my workers"**, or
+   - call it by name: `/agent-team` in Claude Code, or `$agent-team` in Codex.
 3. Answer a few questions. Nothing starts until you say yes.
 4. Ask for what you need, for example: "Fix the login error when the email has a capital letter."
 
 That's it. You just talk to the lead normally, and it runs the scripts for you.
+
+The skill waits for you to ask. It's told not to start a team on its own, even for a big task.
 
 ## Set up your team
 

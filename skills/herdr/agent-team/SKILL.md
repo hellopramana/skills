@@ -1,6 +1,6 @@
 ---
 name: agent-team
-description: Lead a team of worker agents (such as builder, reviewer, ui, tester) in a Herdr "workers" tab. Use when the user asks to set up, customize, pause, hand over, remove, export or import workers or an agent team, to orchestrate agents across panes, or to assign work to a role of a running team.
+description: Lead a team of worker agents (such as builder, reviewer, ui, tester) in a Herdr "workers" tab. Use only when the user calls it by name or asks for their workers or agent team, such as "set up my workers", "import the team from the repo", "close the team", or giving work to a role of the team. Do not start it on your own because a task is large or has several parts.
 hooks:
   PreToolUse:
     - matcher: "Bash|Monitor|Edit|Write|NotebookEdit"
