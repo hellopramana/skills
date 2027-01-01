@@ -27,7 +27,11 @@ team.sh restart <role> [--cwd dir] [-- command...]    fresh session in the same 
 team.sh brief <role>                                  send the role brief again
 team.sh status                                        role, name, address, state, folder, command
 team.sh config                                        create or show your personal files
-team.sh down [role...] [--force]                      close roles (working ones only with --force)
+team.sh check [--cwd dir]                             workers still busy, and work not committed or pushed
+team.sh down [role...] [--force]                      pause: close roles, keep the setup (busy ones need --force)
+team.sh handover [--force] [--cwd dir]                save a summary from stdin for the next lead
+team.sh handover --done [--cwd dir]                   the next lead has taken over; file the summary away
+team.sh remove [--yes] [--force] [--cwd dir]          show what removing the setup deletes; --yes does it
 U
 }
 die() { echo "team: $*" >&2; exit 1; }
@@ -197,6 +201,8 @@ setup() {
   if is_set_up; then echo "state: READY"; echo "team, from $CONF:"; lines "$CONF"
   elif [ -f "$MINE/team.conf" ]; then echo "state: NEW PROJECT"; echo "your default team:"; lines "$CONF"
   else echo "state: FIRST TIME"; fi
+  f=$(other_leads | tr '\n' ' '); [ -z "$f" ] || echo "another lead has a team here: $f"
+  [ ! -f "$PDIR/handover.md" ] || { echo "handover waiting:"; sed 's/^/    /' "$PDIR/handover.md"; }
   if [ -f "$ROOT/.agent-team/team.conf" ]; then
     if cmp -s "$ROOT/.agent-team/team.conf" "$CONF" && is_set_up; then echo "repo setup: same team as here"
     else echo "repo setup: found, differs from here; see it with: team.sh import"; fi
@@ -253,6 +259,68 @@ import_setup() {
   mkdir -p "$PDIR/roles" || die "cannot create $PDIR"
   for f in "$in"/roles/*.md; do [ -f "$f" ] && cp "$f" "$PDIR/roles/"; done
   save project < "$in/team.conf"
+}
+
+# --- detach ---
+other_leads() { # leads of other teams working on this project
+  local a
+  command -v hc >/dev/null || return 0
+  for a in $(hc ls 2>/dev/null | jq -r --arg l "$LEAD" '.terminals[]|select(.parent!=null and .parent!=$l and .state=="live")|.address'); do
+    hc get "$a" | jq -r 'select(.labels["team.role"])|[.parent,.cwd]|@tsv'
+  done | while IFS=$'\t' read -r a d; do [ -d "$d" ] && [ "$(root_of "$d")" = "$ROOT" ] && echo "$a"; done | sort -u
+}
+here() { # this lead's workers on this project: address role state
+  local a r s d rest
+  [ -n "$LEAD" ] && command -v hc >/dev/null || return 0
+  team | while IFS=$'\t' read -r a r s d rest; do [ -d "$d" ] && [ "$(root_of "$d")" = "$ROOT" ] && printf '%s\t%s\t%s\n' "$a" "$r" "$s"; done
+}
+busy() { here | awk -F'\t' '$3!="idle" && $3!="done"{print $2 " " $1 " (" $3 ")"}'; }
+check() { # read-only
+  local w b n u o
+  echo "project: $ROOT"
+  b=$(busy); [ -z "$b" ] && echo "busy workers: none" || { echo "busy workers:"; sed 's/^/    /' <<<"$b"; }
+  o=$(other_leads | tr '\n' ' '); [ -z "$o" ] || echo "another lead has a team here: $o"
+  git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || { echo "not a git project: unsaved work cannot be checked"; return 0; }
+  echo "folders:"
+  git -C "$ROOT" worktree list --porcelain | sed -n 's/^worktree //p' | while IFS= read -r w; do
+    [ -d "$w" ] || { echo "    $w: folder is gone"; continue; }
+    n=$(git -C "$w" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+    b=$(git -C "$w" symbolic-ref -q --short HEAD) || { b="no branch"; u=$(git -C "$w" rev-list --count HEAD --not --branches --remotes 2>/dev/null); [ "${u:-0}" = 0 ] || b="no branch, $u commits on no branch"; }
+    echo "    $w [$b]: $n uncommitted files"
+  done
+  [ -n "$(git -C "$ROOT" remote)" ] || echo "no remote: nothing in this project is backed up by a push"
+  n=$(git -C "$ROOT" for-each-ref --format='%(refname:short)' refs/heads | while IFS= read -r b; do
+    u=$(git -C "$ROOT" rev-list --count "refs/heads/$b" --not --remotes); [ "$u" = 0 ] || echo "    $b: $u"; done)
+  [ -z "$n" ] && echo "commits on no remote: none" || { echo "commits on no remote (squash-merged ones also count):"; echo "$n"; }
+  n=$(git -C "$ROOT" stash list | wc -l | tr -d ' '); [ "$n" = 0 ] || echo "stashes: $n"
+}
+handover() {
+  local f=$PDIR/handover.md text
+  if [ -n "$DONE" ]; then [ -f "$f" ] || die "no handover waiting"; mv "$f" "$PDIR/handover.last.md" && echo "handover done; kept as $PDIR/handover.last.md"; return; fi
+  is_set_up || die "this project has no setup yet"
+  [ ! -f "$f" ] || [ -n "$FORCE" ] || die "a handover is already waiting at $f; --force replaces it"
+  text=$(cat); [ -n "$(tr -d ' \t\n' <<<"$text")" ] || die "the summary is empty; pipe it in"
+  mkdir -p "$PDIR" || die "cannot create $PDIR"
+  { echo "# Handover, $(date '+%Y-%m-%d %H:%M')"; echo; printf '%s\n' "$text"; echo; echo "## State when written"; echo; check; } > "$f.new" && mv "$f.new" "$f" || die "cannot write $f"
+  echo "saved: $f"
+}
+remove() {
+  local a r st o b
+  [ -d "$PDIR" ] || die "nothing to remove: no settings for $ROOT"
+  o=$(other_leads | tr '\n' ' '); [ -z "$o" ] || die "another lead has a team here: $o; close that team first"
+  b=$(busy)
+  if [ -z "$YES" ]; then
+    check; echo; echo "would close:"; here | awk -F'\t' '{print "    " $2 " " $1} END{if(!NR) print "    no workers"}'
+    echo "would delete:"; find "$PDIR" -type f | sed 's/^/    /'
+    echo "Nothing changed. Code, branches, your default team and the repo's .agent-team stay; remove --yes does it."; return
+  fi
+  [ -z "$b" ] || [ -n "$FORCE" ] || { echo "$b" >&2; die "workers are busy, so nothing was removed; --force closes them anyway"; }
+  while IFS=$'\t' read -r a r st; do
+    [ -n "$a" ] || continue
+    hc kill "$a" >/dev/null || die "could not close $r ($a); the settings are kept"
+    echo "$r $a: closed"; hc rm "$a" >/dev/null 2>&1
+  done <<<"$(here)"
+  case $PDIR in "$MINE"/projects/?*) rm -rf "$PDIR" && echo "removed the setup of $ROOT";; *) die "unexpected folder $PDIR";; esac
 }
 
 config() {
@@ -329,15 +397,16 @@ down() {
 
 case ${1:-} in
   config) config; exit;;
-  setup|save|export|import)
-    cmd=$1; shift; WHERE= DIR=$PWD FORCE= YES= USE_DEFAULT=
+  setup|save|export|import|check|handover|remove)
+    cmd=$1; shift; WHERE= DIR= FORCE= YES= USE_DEFAULT= DONE=
     while [ $# -gt 0 ]; do case $1 in
       --cwd) DIR=${2:-}; [ -n "$DIR" ] || { usage; exit 2; }; shift;;
-      --force) FORCE=1;; --yes) YES=1;; --use-default) USE_DEFAULT=1;;
+      --force) FORCE=1;; --yes) YES=1;; --done) DONE=1;; --use-default) USE_DEFAULT=1;;
       default|project) WHERE=$1;; *) usage; exit 2;; esac; shift; done
+    [ -n "$DIR" ] || { [ -n "$LEAD" ] && command -v hc >/dev/null && DIR=$(team_cwd); [ -d "$DIR" ] || DIR=$PWD; }
     use_project "$DIR"; [ "$WHERE" = default ] || real_project
     case $cmd in
-      setup) setup;; export) export_setup;; import) import_setup;;
+      setup) setup;; export) export_setup;; import) import_setup;; check) check;; handover) handover;; remove) remove;;
       save) [ -n "$WHERE" ] && [ "$WHERE$USE_DEFAULT" != default1 ] || { usage; exit 2; }; save "$WHERE";;
     esac; exit;;
 esac

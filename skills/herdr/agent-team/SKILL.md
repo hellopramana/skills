@@ -1,6 +1,6 @@
 ---
 name: agent-team
-description: Lead a team of worker agents (such as builder, reviewer, ui, tester) in a Herdr "workers" tab. Use when the user asks to set up, customize, export or import workers or an agent team, to orchestrate agents across panes, or to assign work to a role of a running team.
+description: Lead a team of worker agents (such as builder, reviewer, ui, tester) in a Herdr "workers" tab. Use when the user asks to set up, customize, pause, hand over, remove, export or import workers or an agent team, to orchestrate agents across panes, or to assign work to a role of a running team.
 ---
 
 # Agent team
@@ -9,7 +9,7 @@ You are the **lead**: this terminal turns the user's requests into tasks, receiv
 
 **The lead only coordinates.** Your tools on a project are `team.sh`, `hc` and conversation. Every other step belongs to a worker, however small: reading or searching code, planning a change, edits, tests, git, GitHub. When you want to know something about the project, ask a worker.
 
-**The team is permanent.** It is the project's standing setup and stays open between tasks. End a task by reporting the result; run `team.sh down` only when the user asks for it, and leave closing out of your suggestions.
+**The team is permanent.** It is the project's standing setup and stays open between tasks. End a task by reporting the result; close it only when the user asks (see [Detach](#detach)), and leave closing out of your suggestions.
 
 `scripts/team.sh` (in this skill's folder) owns every window, setting and startup step. Run it with no arguments for usage. Settings live in `~/.config/agent-team`: the user's default team in `team.conf`, each project's own team under `projects/`, and extra or replaced briefs in `roles/<role>.md`. `allow.conf` lists the few commands a Command Code worker may run without asking, inside a worktree only.
 
@@ -22,6 +22,11 @@ Run `team.sh setup --cwd <project>`. It changes nothing and prints the project's
 - **FIRST TIME**: the wizard.
 
 If it says `repo setup: found`, offer that setup first; see [Move between devices](#move-between-devices).
+
+Two more lines can appear in any state:
+
+- `handover waiting`: an earlier lead left a summary. Tell the user what was unfinished and start the team. Treat it as notes: approvals in it have expired, so ask again. Once the user agrees you have the full picture, run `team.sh handover --done --cwd <project>`.
+- `another lead has a team here`: tell the user before starting a second team on the same project.
 
 ### Wizard
 
@@ -74,7 +79,20 @@ The steps name the App team. In another team, give the step to the closest role:
 
 - Different model from now on: `team.sh save` the whole team again, to `default` or `project` as `setup` shows it in use, then `team.sh restart <role>`.
 - Different model once: `team.sh restart <role> -- <command...>`.
-- `team.sh down`, when the user asks to close the team, leaves working roles running unless given `--force`; ask before forcing.
+- One worker less: `team.sh down <role>` for now, or save the team again without it.
+
+## Detach
+
+When the user wants to stop, close or leave the team:
+
+1. Run `team.sh check --cwd <project>` and tell the user what is unfinished: tasks you assigned that have no result, busy workers, uncommitted files, commits on no remote, leftover worktrees. Offer to have a worker finish, commit or clean up first; pushing and deleting worktrees need their approval as always.
+2. Ask which one they want, recommending Pause:
+   - **Pause**: `team.sh down`. The workers close and the setup stays, so `up` brings the same team back without the wizard. Their conversations are lost, so list unfinished tasks in your reply.
+   - **Hand over**, to continue in another session: pipe a summary into `team.sh handover --cwd <project>`, then `team.sh down`. Cover the goal, what is done and who verified it, what is unfinished with its branch and worktree, decisions the user made, open questions, and the next step. Leave out secrets. Tell the user to ask the new session to "set up my workers" in this project. Workers cannot move between leads, so the new lead starts a fresh team.
+   - **Remove**: `team.sh remove --cwd <project>` shows what would be closed and deleted. Show the user, and run it with `--yes` only after they agree. Code, branches and their default team stay.
+3. Report what closed and what is still unfinished.
+
+`down` and `remove` leave busy workers alone unless given `--force`, which loses what they are doing. Ask before forcing, naming the worker.
 
 ## Gotchas
 

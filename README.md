@@ -54,6 +54,8 @@ Ask your agent to "set up my workers". The first time, it asks which template, r
 
 You can keep one default team and give a project its own. Both are saved in `~/.config/agent-team`. To use a project's team on another computer, ask your agent to export it to the repo, then import it there. Importing shows you the commands and waits for your approval.
 
+To stop, ask your agent to pause the team (same team next time), hand it over to a new session, or remove its setup from a project. It first tells you about unfinished work, and never deletes code or branches.
+
 Workers keep running when the Herdr window is closed. `team.sh up` shows any that started in the background.
 
 Command Code workers in a git worktree may run a few commands without asking, listed in `~/.config/agent-team/allow.conf`: tests, `git add`, `git commit -m` and reporting to the lead. Everything else still asks. Test commands run the project's code, so remove those lines if you don't trust it.
